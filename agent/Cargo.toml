@@ -1,0 +1,25 @@
+[package]
+name = "kernelkult-agent"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "multipart", "json", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+aes-gcm = "0.10"
+rand = "0.8"
+md-5 = "0.10"
+hostname = "0.4"
+log = "0.4"
+simplelog = "0.12"
+windows-service = "0.5"
+rsa = "0.9"
+base64 = "0.21"
+sha2 = "0.10"
+
+[profile.release]
+opt-level = "z"
+lto = true
+strip = true
+panic = "abort"

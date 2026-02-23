@@ -1,0 +1,30 @@
+# Binaries
+dist/
+target/
+**/*.exe
+**/*.exe.d
+**/*.exe.manifest
+**/*.pdb
+
+# Build outputs
+c2/kernelkult-c2
+agent/target/
+builder/target/
+
+# Data
+keys/
+offerings/
+*.log
+*.db
+*.db-journal
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
