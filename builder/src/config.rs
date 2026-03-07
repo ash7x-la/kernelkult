@@ -7,6 +7,7 @@ pub fn patch_config(
     c2_url: &str,
     encryption_mode: &str,
     encryption_key: &str,
+    agent_token: &str,
 ) -> Result<(), String> {
     let path = Path::new(agent_config_path);
     if !path.exists() {
@@ -19,7 +20,8 @@ pub fn patch_config(
     let patched = content
         .replace("{{C2_URL}}", c2_url)
         .replace("{{ENCRYPTION_MODE}}", encryption_mode)
-        .replace("{{ENCRYPTION_KEY}}", encryption_key);
+        .replace("{{ENCRYPTION_KEY}}", encryption_key)
+        .replace("{{AGENT_TOKEN}}", agent_token);
 
     fs::write(path, patched)
         .map_err(|e| format!("Failed to write patched config: {}", e))?;
@@ -34,13 +36,13 @@ pub fn restore_config(agent_config_path: &str) -> Result<(), String> {
     let content = fs::read_to_string(path)
         .map_err(|e| format!("Failed to read config for restore: {}", e))?;
 
-    // We need to restore by re-reading original. Simpler: just rewrite placeholders.
-    // This is a best-effort restore.
     let restored = content
         .lines()
         .map(|line| {
             if line.contains("pub const C2_URL") {
                 r#"pub const C2_URL: &str = "{{C2_URL}}";"#.to_string()
+            } else if line.contains("pub const AGENT_TOKEN") {
+                r#"pub const AGENT_TOKEN: &str = "{{AGENT_TOKEN}}";"#.to_string()
             } else if line.contains("pub const ENCRYPTION_MODE") {
                 r#"pub const ENCRYPTION_MODE: &str = "{{ENCRYPTION_MODE}}";"#.to_string()
             } else if line.contains("pub const ENCRYPTION_KEY") {

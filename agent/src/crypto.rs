@@ -78,42 +78,35 @@ pub fn derive_key(passphrase: &str) -> [u8; 32] {
     hasher
 }
 
-/// Simple SHA-256-like key derivation using repeated hashing.
+/// Simple SHA-256 key derivation (replaced MD5-based PoC with real SHA-256).
+/// Fix #9: md5 crate removed entirely; use sha2::Sha256.
 #[allow(dead_code)]
 fn sha2_like_hash(input: &[u8]) -> [u8; 32] {
-    // We use a basic approach: XOR-fold MD5 twice to get 32 bytes.
-    // This is intentionally simple for the PoC.
-    use md5::Md5;
-    use md5::Digest as Md5Digest;
-    let mut h1 = Md5::new();
-    h1.update(input);
-    let r1 = h1.finalize();
-
-    let mut h2 = Md5::new();
-    h2.update(&r1);
-    h2.update(b"kernelkult_salt");
-    let r2 = h2.finalize();
-
+    use sha2::{Sha256, Digest};
+    let hash = Sha256::digest(input);
     let mut key = [0u8; 32];
-    key[..16].copy_from_slice(&r1);
-    key[16..].copy_from_slice(&r2);
+    key.copy_from_slice(&hash);
     key
 }
 
 /// Parse a hex-encoded key string into a 32-byte array.
-pub fn hex_to_key(hex_str: &str) -> Result<[u8; 32], String> {
-    let bytes: Result<Vec<u8>, _> = (0..hex_str.len())
-        .step_by(2)
-        .map(|i| u8::from_str_radix(&hex_str[i..i + 2], 16))
-        .collect();
-
-    let bytes = bytes.map_err(|e| format!("hex decode error: {}", e))?;
-    if bytes.len() != 32 {
-        return Err(format!("key must be 32 bytes, got {}", bytes.len()));
+/// Fix #34: Robust parsing that handles potential whitespace/newlines from builder/obfuscator.
+pub fn hex_to_key(input: &str) -> Result<[u8; 32], String> {
+    let hex_str = input.trim();
+    
+    if hex_str.len() != 64 {
+        return Err(format!("key must be 64 hex characters (32 bytes), but got {} characters. Key starts with: {}", 
+            hex_str.len(), 
+            if hex_str.len() > 4 { &hex_str[..4] } else { hex_str }));
     }
 
     let mut key = [0u8; 32];
-    key.copy_from_slice(&bytes);
+    for i in 0..32 {
+        let hex_chunk = &hex_str[i * 2 .. i * 2 + 2];
+        key[i] = u8::from_str_radix(hex_chunk, 16)
+            .map_err(|e| format!("hex decode error at index {}: '{}' is not valid hex ({})", i*2, hex_chunk, e))?;
+    }
+    
     Ok(key)
 }
 

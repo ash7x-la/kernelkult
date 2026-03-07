@@ -89,3 +89,14 @@ func DecryptAESGCM(key, ciphertext []byte) ([]byte, error) {
 	nonce, ct := ciphertext[:nonceSize], ciphertext[nonceSize:]
 	return gcm.Open(nil, nonce, ct, nil)
 }
+
+// EncryptPrivKey encrypts a PEM private key using the master key (AES-256-GCM).
+// Fix #3: Private keys are never stored plaintext in the DB.
+func EncryptPrivKey(masterKey, privKeyPEM []byte) ([]byte, error) {
+	return EncryptAESGCM(masterKey, privKeyPEM)
+}
+
+// DecryptPrivKey decrypts an encrypted private key blob using the master key.
+func DecryptPrivKey(masterKey, encryptedBlob []byte) ([]byte, error) {
+	return DecryptAESGCM(masterKey, encryptedBlob)
+}

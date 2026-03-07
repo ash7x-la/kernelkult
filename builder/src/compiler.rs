@@ -16,14 +16,23 @@ fn target_triple(platform: &str) -> Result<&'static str, String> {
 fn binary_extension(platform: &str) -> &'static str {
     match platform {
         "windows" => ".exe",
-        "macos" => "",
         _ => "",
+    }
+}
+
+/// Library extension for the target platform.
+fn library_extension(platform: &str) -> &'static str {
+    match platform {
+        "windows" => ".dll",
+        "linux" => ".so",
+        "macos" => ".dylib",
+        _ => ".so",
     }
 }
 
 /// Compile the agent crate for the given platform.
 /// Returns the path to the compiled binary.
-pub fn compile_agent(agent_dir: &str, platform: &str, output_name: &str) -> Result<String, String> {
+pub fn compile_agent(agent_dir: &str, platform: &str, output_name: &str, crate_name: &str, feature: Option<&str>) -> Result<String, String> {
     let triple = target_triple(platform)?;
 
     // Ensure the target is installed
@@ -34,8 +43,14 @@ pub fn compile_agent(agent_dir: &str, platform: &str, output_name: &str) -> Resu
 
     println!("[*] Compiling agent for {} ({})...", platform, triple);
 
+    let mut cargo_args = vec!["build", "--release", "--target", triple];
+    if let Some(f) = feature {
+        cargo_args.push("--features");
+        cargo_args.push(f);
+    }
+
     let status = Command::new("cargo")
-        .args(["build", "--release", "--target", triple])
+        .args(&cargo_args)
         .current_dir(agent_dir)
         .status()
         .map_err(|e| format!("cargo build failed to start: {}", e))?;
@@ -45,20 +60,28 @@ pub fn compile_agent(agent_dir: &str, platform: &str, output_name: &str) -> Resu
     }
 
     // Locate the compiled binary
-    let ext = binary_extension(platform);
-    let bin_name = format!("kernelkult-agent{}", ext);
-    let src_path = format!("{}/target/{}/release/{}", agent_dir, triple, bin_name);
+    let bin_ext = binary_extension(platform);
+    let lib_ext = library_extension(platform);
+    
+    let bin_path = format!("{}/target/{}/release/{}{}", agent_dir, triple, crate_name, bin_ext);
+    let lib_path = format!("{}/target/{}/release/{}{}", agent_dir, triple, crate_name.replace("-", "_"), lib_ext);
 
-    if !Path::new(&src_path).exists() {
-        return Err(format!("Compiled binary not found at: {}", src_path));
-    }
+    let src_path = if Path::new(&lib_path).exists() {
+        lib_path
+    } else if Path::new(&bin_path).exists() {
+        bin_path
+    } else {
+        return Err(format!("Compiled binary/library not found at: {} or {}", bin_path, lib_path));
+    };
+
+    let target_ext = if src_path.ends_with(lib_ext) { lib_ext } else { bin_ext };
 
     // Copy to dist/
     let dist_dir = format!("{}/../dist", agent_dir);
     fs::create_dir_all(&dist_dir)
         .map_err(|e| format!("Failed to create dist dir: {}", e))?;
 
-    let final_name = format!("{}{}", output_name, ext);
+    let final_name = format!("{}{}", output_name, target_ext);
     let dest_path = format!("{}/{}", dist_dir, final_name);
 
     fs::copy(&src_path, &dest_path)

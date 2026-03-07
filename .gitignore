@@ -17,6 +17,11 @@ offerings/
 *.log
 *.db
 *.db-journal
+*.db-shm
+*.db-wal
+kernelkult-c2
+bin/
+c2/bin/
 
 # IDE
 .vscode/

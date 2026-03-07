@@ -1,0 +1,7 @@
+[package]
+name = "screen_cap"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+# std is sufficient
