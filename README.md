@@ -76,6 +76,16 @@ In C2 Mode:
 
 ---
 
+## Stability & Reliability
+
+- **Non-blocking Rituals**: Eksekusi perintah berat (seperti upload, shell commands, pivot, dan exfil) dilakukan pada *background threads* sehingga tidak memblokir sinyal *heartbeat* agen.
+- **Anti-Suicide UAC**: Proses elevasi privilese (UAC Bypass) tidak mematikan *instance* agen asli, memastikan keberlanjutan sesi.
+- **Resilient Heartbeat**: Pelaporan *heartbeat* secara konstan bahkan ketika agen sedang memproses perintah *shell* interaktif panjang, menghindari pemutusan (*pruning*) prematur oleh C2 Server.
+- **Robust Tunneling**: Mendukung tunneling melalui Pinggy, Ngrok, dan Bore dengan pemantauan PID dan *auto-reconnect* (di versi CLI).
+
+---
+
+
 ---
 
 ## Modular Toolkit
